@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rarest Answer — a daily trivia game scored by originality</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+<meta name="description" content="Five open questions a day. Every valid answer earns points, and the rarer your answer the more it is worth. Runs in your browser on Pollinations." />
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141821;
+    --panel-2: #1a1f2a;
+    --line: #272e3c;
+    --text: #e9edf5;
+    --muted: #9aa4b8;
+    --accent: #7dd3a0;
+    --accent-2: #ffd166;
+    --rare: #a78bfa;
+    --bad: #ff7a7a;
+    --good: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1100px 520px at 50% -220px, #182030 0%, var(--bg) 62%);
+    color: var(--text);
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 34px 20px 64px; }
+  header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: block; min-width: 0; }
+  .brand .row { display: flex; align-items: center; gap: 12px; }
+  .brand .sub { max-width: 62ch; }
+  .mark {
+    width: 40px; height: 40px; flex: 0 0 auto; border-radius: 11px; margin-top: 1px;
+    background: linear-gradient(145deg, var(--accent-2), #ff9f45);
+    display: grid; place-items: center; color: #1a1305; font-weight: 800; font-size: 19px;
+    box-shadow: 0 6px 18px rgba(255, 159, 69, .22);
+  }
+  h1 { font-size: 21px; margin: 0; letter-spacing: -.01em; }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12px; letter-spacing: .04em;
+    color: var(--accent); background: rgba(125, 211, 160, .1);
+    border: 1px solid rgba(125, 211, 160, .35); border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+  }
+  .pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: block; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; margin-top: 18px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 15px; letter-spacing: .01em; }
+  .card p.note { margin: 0; color: var(--muted); font-size: 13px; }
+
+  #connectBanner { border-style: dashed; border-color: rgba(255, 209, 102, .4); background: #161a24; }
+  #connectBanner h2 { color: var(--accent-2); }
+
+  .dayline {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    flex-wrap: wrap; margin-top: 22px;
+  }
+  .dayline .d { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .dayline .n { color: var(--muted); font-size: 13px; }
+
+  ol.qs { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+  ol.qs > li {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+  }
+  .qhead { display: flex; gap: 10px; align-items: flex-start; }
+  .qn {
+    flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; color: var(--muted); font-weight: 700;
+  }
+  .qtext { font-size: 16px; font-weight: 600; letter-spacing: -.005em; margin: 1px 0 0; }
+  .qbody { margin: 12px 0 0 34px; }
+  @media (max-width: 560px) { .qbody { margin-left: 0; } }
+
+  label.sr {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  input[type="text"], textarea {
+    width: 100%; font: inherit; font-size: 15px; color: var(--text);
+    background: #0f131b; border: 1px solid #2c3444; border-radius: 10px;
+    padding: 10px 12px; outline: none;
+  }
+  input[type="text"]:focus, textarea:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(255, 209, 102, .13); }
+  input::placeholder { color: #6b7488; }
+  input:disabled { opacity: .55; }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; border-radius: 10px;
+    padding: 9px 16px; border: 1px solid transparent; transition: filter .12s ease, opacity .12s ease;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:not(:disabled):hover { filter: brightness(1.07); }
+  :where(button, input, a):focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .primary { background: linear-gradient(160deg, var(--accent-2), #ffb020); color: #20170a; }
+  .ghost { background: transparent; color: var(--text); border-color: var(--line); }
+  .ghost:hover { border-color: #3a4459; }
+
+  .result { margin: 12px 0 0 34px; }
+  @media (max-width: 560px) { .result { margin-left: 0; } }
+  .verdict { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .verdict.ok { color: var(--good); }
+  .verdict.no { color: var(--bad); }
+  .bar { height: 7px; border-radius: 99px; background: #1f2532; overflow: hidden; margin-top: 8px; }
+  .bar > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--rare), var(--accent-2)); width: 0; transition: width .5s ease; }
+  .meta { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .pts { color: var(--accent-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .why { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    font-size: 12px; color: #c4ccdb; background: #1b2130; border: 1px solid #2b3345;
+    border-radius: 999px; padding: 3px 10px;
+  }
+  .chip.you { border-color: rgba(167, 139, 250, .5); color: #d7cbff; background: rgba(167, 139, 250, .1); }
+
+  .score {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    background: linear-gradient(150deg, #1a2231, #141821); border: 1px solid #2b3445;
+    border-radius: 16px; padding: 18px 20px; margin-top: 18px;
+  }
+  .score .big { font-size: 34px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .score .big small { font-size: 15px; color: var(--muted); font-weight: 600; }
+  .score .lbl { color: var(--muted); font-size: 13px; }
+
+  .status { min-height: 20px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .status.err { color: var(--bad); }
+  .status.ok { color: var(--good); }
+  .hide { display: none !important; }
+
+  footer.foot {
+    margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12.5px; line-height: 1.7;
+  }
+  footer.foot a { color: #a9b6cc; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em;
+    background: #202634; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="row">
+        <div class="mark" aria-hidden="true">?</div>
+        <h1>Rarest Answer</h1>
+      </div>
+      <p class="sub">Five open questions a day. Valid answers earn points — the rarer the answer, the more it is worth.</p>
+    </div>
+    <span class="pill" id="connPill" hidden><i aria-hidden="true"></i>connected</span>
+  </header>
+
+  <section class="card" id="connectBanner">
+    <h2>Sign in to play</h2>
+    <p class="note">
+      Answers are scored with Pollinations models, paid from your own balance.
+      A whole day costs about a cent of Pollen credit.
+    </p>
+    <div style="margin-top:14px">
+      <polli-connect budget="5" expiry="7" label="Play Rarest Answer"></polli-connect>
+    </div>
+  </section>
+
+  <div class="dayline">
+    <div>
+      <div class="d" id="dayLabel">Today</div>
+      <div class="n" id="dayNote">Questions reset at midnight UTC.</div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="clearBtn" type="button" disabled>Clear my answers</button>
+    </div>
+  </div>
+
+  <ol class="qs" id="qList"></ol>
+
+  <div class="row" style="margin-top:18px">
+    <button class="primary" id="scoreBtn" type="button" disabled>Score my answers</button>
+    <button class="ghost" id="revealBtn" type="button" disabled>Show the obvious answers</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <section class="score" id="scoreBox" hidden>
+    <div>
+      <div class="lbl">Today's total</div>
+      <div class="big" id="totalPts">0<small> / 100</small></div>
+    </div>
+    <div>
+      <div class="lbl">Valid answers</div>
+      <div class="big" id="validCount">0<small> / 5</small></div>
+    </div>
+    <div>
+      <div class="lbl">Rarity average</div>
+      <div class="big" id="rarityAvg">0<small>%</small></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    Built for <a href="https://github.com/pollinations/pollinations/issues/23934">quest #23934</a> ·
+    Scoring uses <code>POST /v1/chat/completions</code> and <code>POST /v1/embeddings</code> ·
+    Runs entirely in your browser, Pollinations is the only backend.<br />
+    There is no shared server, so rarity is measured against the answers most people would give,
+    not against other players' answers. No tracking, no account here beyond Pollinations Pay.
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
